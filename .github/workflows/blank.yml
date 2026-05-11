@@ -1,0 +1,25 @@
+name: Arch Check
+on: [push]
+
+jobs:
+  check_cpu:
+    runs-on: ubuntu-22.04-arm  # 使用 GitHub 托管的 ARM 服务器
+    steps:
+      - name: 1. 直接读取 CPU 信息
+        run: |
+          echo "==== CPU 型号与架构 ===="
+          lscpu
+          echo "==== CPU 特性 (Flags) ===="
+          grep Features /proc/cpuinfo | head -n 1
+
+      - name: 2. 问编译器：你觉得这台机器是什么架构？
+        run: |
+          echo "==== GCC 探测到的 Native 架构 ===="
+          gcc -march=native -Q --help=target | grep march
+
+      - name: 3. 验证 stlurb 指令是否存在
+        run: |
+          echo "void test() { __asm__(\"stlurb w0, [x1]\"); }" > test.c
+          echo "==== 尝试编译 v8.4 特有指令 stlurb ===="
+          # 如果硬件/编译器不支持，这步会直接报错
+          gcc -march=native -c test.c -o test.o || echo "❌ 果然不支持 stlurb (v8.4)"
